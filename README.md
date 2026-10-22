@@ -4,7 +4,7 @@ A tiny pixel-art macOS menu bar app that shows your Claude and Codex
 (ChatGPT) rate-limit usage at a glance — no more opening each app to check.
 
 ```
-menu bar:   ✳ 66%   ⬡ 95%         (% of the 5-hour window still LEFT)
+menu bar:   ✳ 66%   ⬡ 95%         (% still LEFT: Claude 5-hour, Codex weekly)
 ```
 
 <p align="center">

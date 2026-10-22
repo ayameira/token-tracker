@@ -77,16 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func updateStatusIcon() {
-        // One glyph per service has to answer "how much have I got left", so it
-        // tracks whichever window is closest to running out. Neither service
-        // reliably has both: Codex's overall bucket reports only a weekly
-        // window, and a window a plan doesn't have reads as absent, not full.
-        func tightest(_ u: ServiceUsage) -> Double? {
-            [u.session, u.weekly].compactMap { $0?.remaining }.min()
-        }
+        // Each glyph shows the window that paces that service day to day: a
+        // Claude subscription meters a 5-hour window, while Codex's overall
+        // bucket reports only a weekly one. A missing window reads "--", not
+        // full, same as its bar in the popover.
         statusItem.button?.image = StatusRenderer.image(
-            claude: tightest(store.claude),
-            codex: tightest(store.codex)
+            claude: store.claude.session?.remaining,
+            codex: store.codex.weekly?.remaining
         )
     }
 }
