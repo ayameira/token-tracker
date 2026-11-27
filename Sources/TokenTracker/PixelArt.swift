@@ -31,6 +31,16 @@ struct PixelGlyph {
         [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0],
     ])
 
+    static let gemini = PixelGlyph(rows: [
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 0, 1, 1, 1, 0, 0],
+        [1, 1, 1, 1, 1, 1, 1],
+        [0, 0, 1, 1, 1, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+    ])
+
     func draw(in rect: NSRect, color: NSColor) {
         let n = CGFloat(rows.count)
         let px = rect.width / n
@@ -50,40 +60,22 @@ enum StatusRenderer {
     static let claudeColor = NSColor(calibratedRed: 0.85, green: 0.47, blue: 0.34, alpha: 1)
     static let codexColor = NSColor(calibratedRed: 0.47, green: 0.47, blue: 0.95, alpha: 1)
 
-    static func image(claude: Double?, codex: Double?) -> NSImage {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
+    static let geminiColor = NSColor(calibratedRed: 0.40, green: 0.78, blue: 0.98, alpha: 1)
 
-        func label(_ p: Double?) -> NSAttributedString {
-            let s = p.map { "\(Int($0.rounded()))%" } ?? "--"
-            return NSAttributedString(string: s, attributes: [
-                .font: font,
-                .foregroundColor: NSColor.labelColor,
-            ])
-        }
-
-        let cl = label(claude)
-        let cx = label(codex)
-        let glyph: CGFloat = 13
-        let gapGlyphText: CGFloat = 4
-        let gapGroups: CGFloat = 10
-        let height: CGFloat = 17
-        let width = glyph + gapGlyphText + ceil(cl.size().width)
-            + gapGroups
-            + glyph + gapGlyphText + ceil(cx.size().width) + 2
-
-        return NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
-            var x: CGFloat = 0
-            PixelGlyph.claude.draw(
-                in: NSRect(x: x, y: (height - glyph) / 2, width: glyph, height: glyph),
-                color: claudeColor)
-            x += glyph + gapGlyphText
-            cl.draw(at: NSPoint(x: x, y: (height - cl.size().height) / 2 + 0.5))
-            x += ceil(cl.size().width) + gapGroups
-            PixelGlyph.codex.draw(
-                in: NSRect(x: x, y: (height - glyph) / 2, width: glyph, height: glyph),
-                color: codexColor)
-            x += glyph + gapGlyphText
-            cx.draw(at: NSPoint(x: x, y: (height - cx.size().height) / 2 + 0.5))
+    // A fixed column for each provider keeps the item narrow, even at 100%.
+    static func image(claude: Double?, codex: Double?, gemini: Double?) -> NSImage {
+        let groups = [(claude, claudeColor), (codex, codexColor), (gemini, geminiColor)]
+        let column: CGFloat = 30
+        return NSImage(size: NSSize(width: 3 * column, height: 18), flipped: false) { _ in
+            let font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
+            for (index, group) in groups.enumerated() {
+                let text = group.0.map { "\(Int($0.rounded()))%" } ?? "--"
+                let label = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.labelColor])
+                let x = CGFloat(index) * column
+                label.draw(at: NSPoint(x: x + (column - label.size().width) / 2, y: 3))
+                group.1.setFill()
+                NSRect(x: x + 5, y: 1, width: column - 10, height: 2).fill()
+            }
             return true
         }
     }

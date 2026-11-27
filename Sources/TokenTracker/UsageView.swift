@@ -63,6 +63,7 @@ struct PixelBar: View {
 struct BarRow: View {
     let label: String
     let window: WindowUsage?
+    var showElapsedReset = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -75,7 +76,7 @@ struct BarRow: View {
                 Text(percentText)
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
                     .foregroundColor(window.map { Theme.severity(remaining: $0.remaining) } ?? Theme.sub)
-                    .frame(width: 42, alignment: .trailing)
+                    .frame(width: 74, alignment: .trailing)
             }
             if let caption {
                 Text(caption)
@@ -87,7 +88,7 @@ struct BarRow: View {
     }
 
     private var percentText: String {
-        window.map { "\(Int($0.remaining.rounded()))%" } ?? "--"
+        window.map { "\(Int($0.remaining.rounded()))% left" } ?? "--"
     }
 
     private var caption: String? {
@@ -95,7 +96,7 @@ struct BarRow: View {
         var parts: [String] = []
         if let r = window.resetsAt {
             parts.append(Dates.resetLabel(r))
-        } else if window.percent == 0 {
+        } else if window.percent == 0 && showElapsedReset {
             parts.append("WINDOW RESET")
         }
         // A window only moves when its own limit bucket reports, so a figure can
@@ -147,8 +148,8 @@ struct ServiceSection: View {
                     .foregroundColor(Theme.sub)
                     .padding(.leading, 2)
             } else {
-                BarRow(label: "5H", window: usage.session)
-                BarRow(label: "7D", window: usage.weekly)
+                BarRow(label: "5H", window: usage.session, showElapsedReset: usage.source != "ANTIGRAVITY")
+                BarRow(label: "7D", window: usage.weekly, showElapsedReset: usage.source != "ANTIGRAVITY")
                 if let source = usage.source, let asOf = usage.asOf {
                     Text("\(source) · AS OF \(asOf.formatted(date: .omitted, time: .standard))".uppercased())
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
@@ -175,6 +176,23 @@ struct UsageView: View {
             Rectangle().fill(Theme.grid).frame(height: 2)
             ServiceSection(name: "CODEX", accent: Theme.codex,
                            glyph: .codex, usage: store.codex)
+            Rectangle().fill(Theme.grid).frame(height: 2)
+            ServiceSection(name: "GEMINI", accent: Color(nsColor: StatusRenderer.geminiColor),
+                           glyph: .gemini, usage: store.geminiQuota)
+            Menu("Token totals") {
+                if store.gemini.hasRecords {
+                    Text("Today · \(store.gemini.today.total.formatted())")
+                    Text("Input · \(store.gemini.today.input.formatted())")
+                    Text("Cached input · \(store.gemini.today.cached.formatted())")
+                    Text("Output · \(store.gemini.today.output.formatted())")
+                    Text("Last 7 days · \(store.gemini.week.total.formatted())")
+                }
+                if let note = store.gemini.note { Text(note) }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .font(.caption.monospaced())
+            .foregroundColor(Theme.sub)
             footer
         }
         .padding(16)
@@ -210,6 +228,6 @@ struct UsageView: View {
         guard let d = store.lastUpdated else { return "LOADING..." }
         let f = DateFormatter()
         f.dateFormat = "h:mm a"
-        return "% LEFT · CHECKED \(f.string(from: d))".uppercased()
+        return "CHECKED \(f.string(from: d))".uppercased()
     }
 }

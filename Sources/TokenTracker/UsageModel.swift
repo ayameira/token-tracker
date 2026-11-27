@@ -309,12 +309,19 @@ enum ClaudeActivity {
 final class UsageStore: ObservableObject {
     @Published var claude = ServiceUsage()
     @Published var codex = ServiceUsage()
+    @Published var gemini = GeminiUsage()
+    @Published var geminiQuota = ServiceUsage()
+    private var quotaRunning = false
+    private var nextQuotaCheck = Date.distantPast
+    private var lastQuotaAttempt = Date.distantPast
+    private let geminiReader = GeminiReader()
     @Published var lastUpdated: Date?
     var onUpdate: (() -> Void)?
     private var refreshing = false
     private var polling = ClaudePolling()
 
     func refreshAll(forceClaude: Bool = false, opening: Bool = false) {
+        refreshGeminiQuota(manual: forceClaude || opening)
         guard !refreshing else { return }
         refreshing = true
         let now = Date()
@@ -332,11 +339,13 @@ final class UsageStore: ObservableObject {
         if due { polling.lastAttempt = now }
 
         DispatchQueue.global(qos: .utility).async {
+            let gemini = self.geminiReader.read()
             let codex = CodexReader.read()
             let desktop = ClaudeDesktopUsageHistory.read()
             let live = due ? ClaudeWebReader.read(organizationID: desktop?.organizationID,
                                                   allowKeychainPrompt: forceClaude) : nil
             DispatchQueue.main.async {
+                self.gemini = gemini
                 self.codex = codex
                 if let desktop, let currentOrg = self.claude.organizationID,
                    desktop.organizationID != currentOrg {
@@ -357,6 +366,26 @@ final class UsageStore: ObservableObject {
                 }
                 self.lastUpdated = Date()
                 self.refreshing = false
+                self.onUpdate?()
+            }
+        }
+    }
+
+    private func refreshGeminiQuota(manual: Bool) {
+        let now = Date()
+        guard !quotaRunning, now >= nextQuotaCheck || (manual && now.timeIntervalSince(lastQuotaAttempt) >= 30) else { return }
+        quotaRunning = true
+        lastQuotaAttempt = now
+        DispatchQueue.global(qos: .utility).async {
+            let reading = AntigravityQuota.read()
+            DispatchQueue.main.async {
+                self.quotaRunning = false
+                self.nextQuotaCheck = Date().addingTimeInterval(reading.error == nil ? 90 : 180)
+                if let error = reading.error {
+                    self.geminiQuota = Self.fallback(current: self.geminiQuota, desktop: nil, error: error)
+                } else {
+                    self.geminiQuota = reading
+                }
                 self.onUpdate?()
             }
         }

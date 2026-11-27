@@ -1,10 +1,10 @@
 # Token Tracker
 
-A tiny pixel-art macOS menu bar app that shows your Claude and Codex
-(ChatGPT) rate-limit usage at a glance — no more opening each app to check.
+A tiny pixel-art macOS menu bar app that shows Claude and Codex
+(ChatGPT) rate limits and Gemini quota in Antigravity — no more opening each app to check.
 
 ```
-menu bar:   ✳ 66%   ⬡ 95%         (% still LEFT: Claude 5-hour, Codex weekly)
+menu bar:   66%   95%   83%    (orange: Claude 5h, purple: Codex weekly, blue: Gemini 5h)
 ```
 
 <p align="center">
@@ -16,9 +16,9 @@ menu bar:   ✳ 66%   ⬡ 95%         (% still LEFT: Claude 5-hour, Codex weekly
 > [Disclaimer](#disclaimer)), which may change without notice and break the
 > app. Use at your own risk.
 
-Everything is displayed as **remaining budget** — full bar = untouched window,
+All three providers are displayed as **remaining budget** — full bar = untouched window,
 and it drains like an HP bar as you use tokens. Click the menu bar item for the
-full picture: 5-hour and weekly bars for both services, with reset times, plan
+full picture: 5-hour and weekly bars for all three services, with reset times, plan
 badge, and color-coded severity (green → yellow ≤40% left → red ≤15% left).
 
 Refresh cadence: local files are checked every ~15 seconds. Claude usage is
@@ -54,6 +54,16 @@ defaults write local.tokentracker ClaudePollSeconds -int 60
   background interval is normally 15 minutes; recent usage-tray interaction can
   shorten it to 5 minutes. The file has a 4½-minute minimum write interval in the
   inspected app version. It has no reset timestamps.
+- **Gemini quota** — runs the installed Antigravity CLI’s read-only
+  `agy -p /usage --output-format json` command every 90 seconds. The tracker
+  reads the Gemini five-hour and weekly remaining fractions and reset times.
+- **Gemini token totals** — the Token totals menu sums input, cached-input and output tokens reported
+  on Gemini planner responses in `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`.
+  The menu shows today's breakdown and a
+  total for today plus the previous six calendar days, using the Mac's time zone.
+  Only locally retained steps tagged with a Gemini model count. Missing model
+  labels, other providers, and mirrored full transcripts are excluded.
+  These figures measure recorded token volume. Account quotas and billing are separate.
 - **Codex** — reads the newest session log under `~/.codex/sessions/`, which
   the Codex CLI/app writes locally. The last `token_count` event carries a
   `rate_limits` block with the 5-hour (`primary`) and weekly (`secondary`)
@@ -71,8 +81,9 @@ If a Codex window's reset time has passed, it shows 0% used (`WINDOW RESET`).
 open TokenTracker.app
 ```
 
-Requires Xcode command line tools (Swift 5.9+). The app is menu-bar-only
-(no Dock icon). Quit via the power button in the popover footer.
+Requires Xcode command line tools (Swift 5.9+). Open `TokenTracker.app` from Finder to bring up the usage window, or click the
+menu-bar readout for the popover. Closing the window keeps the tracker running.
+The power button quits the app.
 
 Click ⟳ to grant access to **Claude Safe Storage** when prompted by macOS.
 Background checks never trigger Keychain prompts. The decryption key is reused
@@ -83,6 +94,7 @@ Validation:
 
 ```sh
 swift test
+.build/debug/TokenTracker --check-gemini
 .build/debug/TokenTracker --check-claude --allow-keychain-prompt
 # Two real reads 60 seconds apart; prints only percentages and status:
 .build/debug/TokenTracker --check-claude --allow-keychain-prompt --repeat
