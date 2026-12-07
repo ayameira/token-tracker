@@ -6,7 +6,7 @@ Claude’s five-hour quota, purple is Codex’s weekly quota, and blue is Gemini
 five-hour quota.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Token Tracker showing five-hour and weekly quota bars for Claude, Codex, and Gemini in Antigravity, with a Token totals menu below Gemini" width="320">
+  <img src="docs/antigravity-popover.png" alt="Token Tracker showing five-hour and weekly quota bars for Claude, Codex, and Gemini in Antigravity, with a Token totals menu below Gemini" width="320">
 </p>
 
 > **Unofficial tool** — not affiliated with or endorsed by Anthropic, OpenAI, or Google.
