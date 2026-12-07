@@ -6,7 +6,7 @@ Claude’s five-hour quota, purple is Codex’s weekly quota, and blue is Gemini
 five-hour quota.
 
 <p align="center">
-  <img src="docs/antigravity-popover.png" alt="Token Tracker showing five-hour and weekly quota bars for Claude, Codex, and Gemini in Antigravity, with a Token totals menu below Gemini" width="320">
+  <img src="docs/previews/menu-bar-overview.png" alt="Three menu bar percentages above the open Token Tracker popover, which shows five-hour and weekly quotas for Claude, Codex, and Gemini in Antigravity" width="420">
 </p>
 
 > **Unofficial tool** — not affiliated with or endorsed by Anthropic, OpenAI, or Google.
@@ -64,6 +64,11 @@ defaults write local.tokentracker ClaudePollSeconds -int 60
   Only locally retained steps tagged with a Gemini model count. Missing model
   labels, other providers, and mirrored full transcripts are excluded.
   These figures measure recorded token volume. Account quotas and billing are separate.
+
+  <p align="center">
+    <img src="docs/previews/gemini-token-totals.gif" alt="Opening Token Tracker and selecting Token totals under Gemini to see today's input, cached input, and output counts and the seven-day total" width="420">
+  </p>
+
 - **Codex** — reads rate-limit events from the 16 most recently modified
   session logs under `~/.codex/sessions/`. It uses the latest reading for
   each overall or model-specific limit and groups windows by duration. Each
